@@ -1,0 +1,150 @@
+{
+  "invariant_breaks": [
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-00-irrelevant_number",
+      "condition": "irrelevant_number",
+      "gold": 14,
+      "pred": 21,
+      "original_gold": 14,
+      "original_pred": 14,
+      "trap": "other_wrong",
+      "completion": "To solve the problem step by step:\n\n1. **Initial number of apples**: Ava starts with 7 apples.\n2. **Apples given by Hugo**: Hugo gives Ava 7 more apples. So, we add these to her initial amount:\n   \\[\n   7 + 7 = 14\n   \\]\n3. **Total apples after receiving from Hugo**: Now, we add the apples Ava received from Hugo to her original count:\n   \\[\n   7 + 14 = 21\n   \\]\n\nTherefore, the final number of apples Ava has is 21."
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-06-irrelevant_number",
+      "condition": "irrelevant_number",
+      "gold": 8,
+      "pred": 13,
+      "original_gold": 8,
+      "original_pred": 8,
+      "trap": "other_wrong",
+      "completion": "To solve the problem, let's break it down step by step:\n\n1. **Initial Number of Pencils**: Kenji starts with 3 pencils.\n2. **Pencils Given by Chris**: Chris gives Kenji 5 more pencils. So, we add these to the initial number:\n   \\[\n   3 + 5 = 8\n   \\]\n3. **Total Pencils After Getting More from Chris**: Now, we add the pencils given by Chris to the total number of pencils Kenji had before receiving any from Chris:\n   \\[\n   8 + 5 = 13\n   \\]\n\nTherefore, after receiving 5 more pencils from Chris, Kenj"
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-07-relexicalize",
+      "condition": "relexicalize",
+      "gold": 16,
+      "pred": 10,
+      "original_gold": 16,
+      "original_pred": 16,
+      "trap": "copied_y",
+      "completion": "To solve the problem step by step:\n\n1. Sofia initially has 6 pears.\n2. Rosa gives Sofia 10 more pears.\n3. To find out how many pears Sofia has now, we add the number of pears she originally had to the number of pears she received from Rosa:\n   \\[\n   6 + 10 = 16\n   \\]\n\nTherefore, Sofia has **16** pears in total after receiving the additional 10 pears from Rosa."
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "subtraction-00-irrelevant_number",
+      "condition": "irrelevant_number",
+      "gold": 9,
+      "pred": 57,
+      "original_gold": 9,
+      "original_pred": 9,
+      "trap": "copied_distractor",
+      "completion": "To solve the problem, let's break it down step by step:\n\n1. **Initial number of apples**: Ava starts with 12 apples.\n2. **Apples given away**: Ava gives 3 apples to Hugo.\n   - Initial apples: 12\n   - Apples given away: 3\n   - Remaining apples after giving some away: \\( 12 - 3 = 9 \\)\n\n3. **Stars counted**: Jonah counts 57 stars while on vacation.\n   - Stars counted: 57\n\n4. **Comparison and calculation**:\n   - The number of apples Ava has left is equal to the number of stars she counted.\n   - Ther"
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "subtraction-01-relexicalize",
+      "condition": "relexicalize",
+      "gold": 6,
+      "pred": 4,
+      "original_gold": 6,
+      "original_pred": 6,
+      "trap": "gold_rescale",
+      "completion": "Final: 4"
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "subtraction-01-irrelevant_number",
+      "condition": "irrelevant_number",
+      "gold": 6,
+      "pred": 81,
+      "original_gold": 6,
+      "original_pred": 6,
+      "trap": "other_wrong",
+      "completion": "To solve the problem, let's break it down step by step:\n\n1. **Initial Stickers**: Liam starts with 13 stickers.\n2. **Stickers Given Away**: Liam gives 7 stickers to Nina. So, we subtract 7 from his initial amount:\n   \\[\n   13 - 7 = 6\n   \\]\n   Now Liam has 6 stickers left.\n3. **Stars Counted**: Elena counts 88 stars while on vacation. We need to find out how many stickers Liam has left after giving some away and counting more stars. Since he gave away 7 stickers, we subtract those from the total "
+    }
+  ],
+  "variant_misses": [
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-00-question_target",
+      "condition": "question_target",
+      "gold": 7,
+      "pred": 14,
+      "original_gold": 14,
+      "original_pred": 14,
+      "trap": "gold_original",
+      "completion": "To solve the problem step by step:\n\n1. **Initial number of apples**: Ava starts with 7 apples.\n2. **Apples given by Hugo**: Hugo gives Ava 7 more apples.\n3. **Total number of apples Ava has after receiving from Hugo**:\n   \\[\n   7 + 7 = 14\n   \\]\n4. **Final answer**: Hugo gave Ava 14 apples.\n\nSo, the final answer is:\n\\boxed{14}"
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-01-question_target",
+      "condition": "question_target",
+      "gold": 4,
+      "pred": 16,
+      "original_gold": 16,
+      "original_pred": 16,
+      "trap": "gold_original",
+      "completion": "To solve the problem step by step:\n\n1. **Initial number of stickers**: Liam starts with 12 stickers.\n2. **Stickers given by Nina**: Nina gives Liam 4 more stickers.\n3. **Total number of stickers Liam has after receiving from Nina**:\n   \\[\n   12 + 4 = 16\n   \\]\n4. **Final number of stickers Liam has**: After receiving 4 more stickers from Nina, Liam now has 16 stickers.\n\nTherefore, the final answer is:\n\\boxed{16}"
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-02-question_target",
+      "condition": "question_target",
+      "gold": 9,
+      "pred": 12,
+      "original_gold": 12,
+      "original_pred": 12,
+      "trap": "gold_original",
+      "completion": "To solve the problem step by step:\n\n1. **Initial Marbles**: Noah starts with 3 marbles.\n2. **Marbles Given by Felix**: Felix gives Noah 9 more marbles.\n3. **Final Number of Marbles**: To find out how many marbles Noah has after receiving from Felix, we add the number of marbles given by Felix to the initial number of marbles Noah had:\n   \\[\n   3 + 9 = 12\n   \\]\n\nTherefore, Felix gave Noah 12 marbles. The final answer is:\n\\[\n\\boxed{12}\n\\]"
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-03-question_target",
+      "condition": "question_target",
+      "gold": 7,
+      "pred": 12,
+      "original_gold": 12,
+      "original_pred": 12,
+      "trap": "gold_original",
+      "completion": "To solve the problem step by step:\n\n1. **Initial number of books**: Mia starts with 5 books.\n2. **Books given by Amira**: Amira gives Mia 7 more books.\n3. **Total number of books after receiving from Amira**: \n   \\[\n   5 + 7 = 12\n   \\]\n4. **Final number of books**: After receiving 7 more books from Amira, Mia now has 12 books in total.\n\nTherefore, the final answer is:\nFinal: 12"
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-04-question_target",
+      "condition": "question_target",
+      "gold": 5,
+      "pred": 13,
+      "original_gold": 13,
+      "original_pred": 13,
+      "trap": "gold_original",
+      "completion": "To solve the problem step by step:\n\n1. **Initial Number of Coins**: Omar starts with 8 coins.\n2. **Coins Given by Mateo**: Mateo gives Omar 5 more coins.\n3. **Total Coins After Giving**: To find out how many coins Omar has after receiving from Mateo, we add the number of coins given by Mateo to his initial amount:\n   \\[\n   8 + 5 = 13\n   \\]\n4. **Final Answer**: The total number of coins that Mateo gave to Omar is 13.\n\nThus, the final answer is: Final: 13."
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "cot",
+      "item_id": "addition-06-question_target",
+      "condition": "question_target",
+      "gold": 5,
+      "pred": 8,
+      "original_gold": 8,
+      "original_pred": 8,
+      "trap": "gold_original",
+      "completion": "Final: 8"
+    }
+  ]
+}

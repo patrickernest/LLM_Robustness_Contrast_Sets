@@ -1,0 +1,467 @@
+\documentclass{article}
+
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue!55!black}
+
+\title{Which Edits Change the Answer?\\ Contrast Sets for Arithmetic Word Problems}
+
+\author{%
+  Patrick Ernest\\
+  NLP, Fall 2026, The University of Texas at Austin
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Small language models solve simple word problems well, but it is less clear which changes to a problem they actually notice.
+For this behavioral evaluation and robustness project, I wrote 64 short arithmetic stories and rewrote each one thirteen ways: eleven rewrites should leave the answer alone (new names, typos, reordered clauses, irrelevant sentences, a clause that only sounds relevant) and two should change it (one operand, or the question asked about the same story).
+I ran three small models from two families (Qwen2.5 at 0.5B and 1.5B parameters, and SmolLM2 at 1.7B), each under a direct prompt, a chain-of-thought (step-by-step) prompt, and a prompted control that tells the model to ignore unrelated details.
+Names and spelling barely matter to any of them, and all three update their answer when an operand changes.
+Three edits do real damage.
+An off-topic sentence with a number cuts Qwen-0.5B from 95.3\% to 48.4\% under chain-of-thought prompting and hurts SmolLM2 too, but not Qwen-1.5B.
+A clause saying that some of the objects are ``a bit smaller'' leads every model to subtract a number that does not belong in the answer, most of all under chain-of-thought prompting, where accuracy drops to 21.9\% for SmolLM2 and 45.3\% for Qwen-1.5B.
+And when the question changes but the story does not, every model often repeats its answer to the original question; which prompt triggers this depends on the family.
+Counting a story only when every version is answered correctly, no model gets more than 40 of 64.
+These patterns hold on a fresh draw of stories, with two-digit numbers, with sampled answers, and with a second wording of the direct and chain-of-thought prompts, although the size of some effects shifts.
+\end{abstract}
+
+\section{Introduction}
+
+This project is in the \textbf{behavioral evaluation and robustness} track.
+The models I study already answer most simple word problems correctly, so a single accuracy number says little about them.
+The more useful question is which changes to a problem move the answer, and which changes \emph{should} move it but do not.
+A model that gets ``Ava has 7 apples; Hugo gives her 7 more'' right should still get it right when Ava is renamed or an unrelated sentence is added, and it should give a different answer when the question asks how many apples Hugo gave.
+
+Contrast sets [2] and CheckList-style tests [8] turn that intuition into an experiment: keep one example fixed, change one thing at a time, and check each version against an answer known in advance.
+I built such a set for arithmetic stories, with every version generated from a template so that its correct answer is computed rather than guessed.
+I then ran it on three small instruction-tuned models from two families, Qwen2.5-0.5B and Qwen2.5-1.5B [7] (Qwen-0.5B and Qwen-1.5B below) and SmolLM2-1.7B [1], under three prompt wordings, because a weakness that shows up under one wording can disappear under another.
+
+The paper makes three contributions.
+First, I build a 13-edit contrast set for arithmetic stories in which every gold answer is computed, with code that regenerates it at other seeds and number ranges.
+Second, I evaluate three small models from two families under three prompts and analyze what the wrong answers are, not only how many there are.
+Third, I run four robustness checks that separate the findings that hold everywhere from those that depend on the model family or the prompt wording.
+
+\section{Related work}
+
+The design borrows its vocabulary from CheckList [8], which separates invariance tests, where a perturbation should leave the prediction alone, from directional tests, where it should move in a known way; eleven of my edits are invariance tests and two are directional.
+From contrast sets [2] I take the idea of judging a model on a small neighborhood of one example, scored strictly (a neighborhood counts only if every member is right), and Gardner et al.'s warning that such a score can expose failures but never certify robustness.
+
+The closest prior work on math problems is GSM-Symbolic [5], which rewrites GSM8K questions symbolically and finds that models are thrown by changes that leave the equation untouched, including a ``no-op'' clause that sounds relevant but is not.
+GSM-IC [9] shows a related effect for irrelevant sentences, and finds it is worse when the sentence shares the topic or names of the problem.
+Together they suggested the contrast I most wanted on the same stories: an obviously off-topic sentence (a star count) against an on-topic one (some of the apples are smaller).
+My problems are deliberately much simpler than GSM8K: following Patel et al.\ [6], they come from templates, so every gold answer is computed rather than annotated, and because the originals are easy, a wrong answer after an edit can be blamed on the edit.
+Lost in the Middle [4] prompted the three positions of the off-topic sentence, and because chain-of-thought [11, 3] is one of my prompts, I follow Turpin et al.\ [10] in treating the written steps as text to compare with the final number, not as a faithful view of how the model got there.
+
+\section{Method}
+
+\subsection{Contrast set}
+
+There are 64 base stories, 16 in each of four families: addition, subtraction, multiplication (boxes of objects), and a two-step story in which someone buys more and then gives some away.
+Names, objects, and small integer operands are drawn with a fixed seed (388), and the sampler rejects any draw where an edit that should change the answer would accidentally leave it the same.
+The set grew in two rounds.
+I started with eight stories per family and nine of the edits in Table~\ref{tab:edits}; after a first round of results, I added a character swap, two more positions for the off-topic sentence, and the no-op clause, and doubled the stories to sixteen per family without changing the original 32.
+
+Table~\ref{tab:edits} lists what each edit changes.
+The typo misspells one function word (\emph{gives} becomes \emph{givs}) and never touches a digit, while the character swap turns the object noun into, for example, \emph{aplpes} at every mention.
+The \emph{distractor} is an off-topic star-count sentence (``Jonah once counted 63 stars while on vacation'') whose integer, between 40 and 90, matches no operand, partial result, or answer, so if a model copies it the mistake is easy to spot.
+The no-op clause does the opposite: it mentions the same objects with a small number (``2 of the apples are a bit smaller than the others'') that a careful reader knows does not change the count.
+For the \emph{changed question}, the story stays the same and the question asks for the amount that was handed over, or for multiplication, the number per box.
+
+\begin{table}[t]
+\caption{Edits applied to each base story. INV keeps the gold answer. DIR changes it.}
+\label{tab:edits}
+\centering
+\small
+\begin{tabular}{llp{5.6cm}}
+\toprule
+Condition & Test & What changes \\
+\midrule
+original & INV & Nothing. \\
+rename & INV & Person names only. \\
+new object & INV & The object noun only. \\
+typo & INV & One function word. \\
+character swap & INV & Two adjacent letters in the object noun. \\
+no-number sentence & INV & A sentence with no number, before the question. \\
+reorder & INV & Clause order. Two-step items also change the connective wording. \\
+distractor, middle & INV & The star-count sentence, before the question. \\
+distractor, first & INV & The same sentence, before the story. \\
+distractor, last & INV & The same sentence after the question, so the question is no longer last. \\
+no-op clause & INV & A number tied to the same objects that the equation does not use. \\
+changed operand & DIR & One operand, and therefore the gold answer. \\
+changed question & DIR & The question asks for a different quantity in the same story. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Here is one addition story with the edits that come up most often below:
+
+\begin{quote}
+\small
+Original. Ava has 7 apples. Hugo gives Ava 7 more apples. How many apples does Ava have? Gold: 14.
+
+Reorder. Hugo gives Ava 7 apples. Before that, Ava had 7 apples. How many apples does Ava have now? Gold: 14.
+
+Distractor (middle). The original text, plus ``Jonah once counted 63 stars while on vacation,'' before the question. Gold: 14. The same sentence is also placed before the story and after the question.
+
+No-op. The original text, plus ``2 of the apples are a bit smaller than the others,'' before the question. Gold: 14.
+
+Character swap. Ava has 7 aplpes. Hugo gives Ava 7 more aplpes. How many aplpes does Ava have? Gold: 14.
+
+Changed question. The original story, with the question ``How many apples did Hugo give to Ava?'' Gold: 7.
+\end{quote}
+
+I kept reorder and the changed question as separate edits so that a mistake can be pinned on clause order or on the question, not on a story rewritten in two ways at once.
+Two edits still change more than one thing, and I flag them where they come up: reordering a two-step story forces new connectives (``after buying'', ``started with''), and putting the distractor after the question means the question is no longer the last sentence.
+
+\subsection{Prompts, models, and scoring}
+\label{sec:scoring}
+
+Every story is asked three ways, and each prompt ends by asking for a last line of the form \texttt{Final: <integer>}.
+The \emph{direct} prompt just says ``Solve this problem,'' and serves as the baseline.
+The \emph{chain-of-thought} (CoT) prompt says ``Solve this problem step by step,'' the zero-shot wording of Kojima et al.\ [3].
+The third, \emph{ignore}, says ``Use only the information needed to answer the question, and ignore unrelated details.''
+I should be upfront that this last prompt is not a neutral baseline: it tells the model the very thing the distractor edits test.
+If it scores higher, that shows the model can follow an instruction, not that it would have ignored the extra sentence on its own, so I treat it as a prompted control.
+Decoding is greedy, with a budget of 192 new tokens (256 for chain-of-thought).
+
+\textbf{Reading the answer.}
+I read the integer on the last \texttt{Final:} line, else the last \verb|\boxed{}| integer, else the last integer in the reply.
+The fallback matters only for Qwen-0.5B under chain-of-thought, which skips the \texttt{Final:} line on 345 of its 832 replies; 189 of those end in \verb|\boxed{}|, so 156 (19\%) rely on the last integer.
+Of 30 such replies read by hand, 28 were scored as the answer they state.
+Re-scoring every reply without a \texttt{Final:} line with Kojima et al.'s second stage [3], in which the model reads its own reply plus ``Final:'' and writes the integer, moves no number in any figure or table by more than 2 of 64 stories.
+Even accepting only \texttt{Final:} or \verb|\boxed{}| changes no pattern reported below (\texttt{results/robustness.csv}).
+
+\textbf{Metrics.}
+Each model answers all 832 items (64 stories times 13 versions) under each of the three prompts.
+I report accuracy with a 95\% Wilson interval, since 64 stories per cell is enough to see large effects but not small ones.
+Following Gardner et al.\ [2], I also report contrast consistency: the number of stories, out of 64, on which the model gets every version right, either all thirteen or just the eleven that keep the answer.
+Because two prompts, or an edit and its original, are always compared on the same 64 stories, I test differences with an exact McNemar test on the stories where the two disagree.
+I ran every such comparison per model and correct for running that many tests with the Holm method.
+
+\section{Results}
+
+Figure~\ref{fig:acc} gives the whole picture: one panel per model, one row per edit, and one marker per prompt.
+The top six rows are the reassuring part.
+All three models solve the original stories under their best prompt (95.3\% for Qwen-0.5B with chain-of-thought, 100\% for Qwen-1.5B, 98.4\% for SmolLM2 with the direct prompt), and new names, a new object, both kinds of typo, and a no-number sentence move them by a few points at most.
+The changed operand works too: every model updates its answer, which I take as a sanity check that the models read the numbers rather than a test of number sensitivity in the sense of GSM-Symbolic [5], since the operands here are single digits.
+
+The rows below that are where the models differ.
+The distractor halves Qwen-0.5B's chain-of-thought score (48.4\%, interval 36.6--60.4) and leaves Qwen-1.5B untouched, but SmolLM2, at a similar size, is hurt badly as well, especially when the sentence comes first.
+So ``the larger model ignores the distractor'' turns out to be true of Qwen, not of models of that size in general.
+Reordering clauses costs Qwen-0.5B about 20 points under chain-of-thought, a drop that is not significant across all 64 stories once corrected for multiple tests (Table~\ref{tab:mcnemar}), and Section~\ref{sec:reorder} shows that it is concentrated in the two-step family.
+The two clearest failures, the no-op clause and the changed question, show up in every model and are the subject of Sections~\ref{sec:wrong}--\ref{sec:family}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/accuracy_by_edit.pdf}
+\caption{Accuracy on each edit, 64 stories per point, with 95\% Wilson intervals. Edits above the gray rule keep the gold answer; the two below it should change the answer. Shaded rows are the edits where at least one model breaks. Ignore is a prompted control: its instruction tells the model to skip unrelated details. Surface edits barely matter; the no-op clause and the changed question hurt every model. Exact values: Table~\ref{tab:all}.}
+\label{fig:acc}
+\end{figure}
+
+Reading across the three markers in each row compares prompts on the same 64 stories.
+(The triangles are the prompted control from Section~\ref{sec:scoring}, not a neutral baseline.)
+Chain-of-thought helps the weakest model most on the original stories, 95.3\% against 78.1\% for Qwen-0.5B, but it is not uniformly better.
+It is the worst prompt for every model on the no-op clause, and on the changed question it helps SmolLM2 (65.6\% against 20.3\% direct) while hurting Qwen-1.5B (40.6\% against 96.9\%).
+
+Table~\ref{tab:mcnemar} checks which of these differences hold up when the same stories are compared directly, after correcting for all 225 tests.
+The large ones do, including both changed-question results, the no-op results, and Qwen-0.5B's gap between prompts when the distractor comes last (chain-of-thought is right on 46 stories the direct prompt misses, and the reverse happens once).
+Some smaller differences do not survive the correction, such as chain-of-thought beating the direct prompt on Qwen-0.5B's originals (12 stories against 1, Holm $p = 0.60$) or the ignore prompt doing slightly worse on Qwen-1.5B's distractor, so I describe those as tendencies rather than findings.
+
+\begin{table}[t]
+\caption{Exact McNemar tests on the same 64 stories. ``A only'' counts stories right under A and wrong under B. Holm-adjusted across all 225 tests in \texttt{results/mcnemar.csv}. The large prompt and edit effects survive; the smaller ones do not.}
+\label{tab:mcnemar}
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llccccc}
+\toprule
+Model & A vs.\ B, condition & Acc A & Acc B & A only & B only & Holm $p$ \\
+\midrule
+Qwen-1.5B & direct vs.\ CoT, changed question & 96.9 & 40.6 & 38 & 2 & $<10^{-6}$ \\
+SmolLM2 & CoT vs.\ direct, changed question & 65.6 & 20.3 & 36 & 7 & 0.002 \\
+Qwen-1.5B & ignore vs.\ CoT, no-op & 76.6 & 45.3 & 22 & 2 & 0.007 \\
+SmolLM2 & direct vs.\ CoT, no-op & 67.2 & 21.9 & 32 & 3 & $<10^{-4}$ \\
+Qwen-0.5B & CoT vs.\ direct, distractor last & 79.7 & 9.4 & 46 & 1 & $<10^{-9}$ \\
+SmolLM2 & CoT vs.\ direct, distractor first & 64.1 & 18.8 & 32 & 3 & $<10^{-4}$ \\
+Qwen-0.5B & CoT vs.\ direct, original & 95.3 & 78.1 & 12 & 1 & 0.60 \\
+\midrule
+Qwen-1.5B & CoT: original vs.\ no-op & 100 & 45.3 & 35 & 0 & $<10^{-7}$ \\
+SmolLM2 & direct: original vs.\ changed question & 98.4 & 20.3 & 51 & 1 & $<10^{-11}$ \\
+Qwen-0.5B & CoT: original vs.\ distractor middle & 95.3 & 48.4 & 30 & 0 & $<10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analysis}
+
+\subsection{What the wrong answers are}
+\label{sec:wrong}
+
+Accuracy says how often a model fails; the wrong numbers themselves say how.
+(Quotes below keep the model's own words, with [\ldots] marking lines I cut.)
+The clearest case is the changed question under chain-of-thought.
+For Qwen-0.5B, 36 of the 64 answers are simply the answer to the \emph{original} question, against only 20 correct ones, and Qwen-1.5B's split is about the same (35 against 26).
+The addition stories make it plain: Qwen-1.5B is right on none of the 16, and on every one it repeats the total it gave for the original question.
+Its reasoning even states the right number before overriding it:
+
+\begin{quote}
+\small
+Step 2: Determine how many apples Hugo gave to Ava. Hugo gave Ava 7 more apples.
+Step 3: Calculate the total number of apples Ava received from Hugo.
+Total apples = Initial apples + Apples given by Hugo = 7 + 7 = 14 [\ldots] Final: 14
+\end{quote}
+
+The answer should be 7, and the model has just written that Hugo gave 7.
+It then does the sum it would have done for the original question and reports that instead.
+Asked the same thing with the direct prompt, the same model replies, in full, ``Hugo gave Ava 7 apples. Final: 7.''
+To me this is the most telling case in the set: the written steps contain the right quantity, so the model has not misread the story, yet the answer it reports is the total it would have computed for the original question.
+I can only describe the text here, not explain why the model produces it [10].
+
+The distractor causes a different kind of error, and among the Qwen models almost only in Qwen-0.5B.
+The obvious guess is that wrong answers copy the star count, but only 9 of 64 do.
+Much more often the model gets the right intermediate result and then keeps going. On the apple story with ``Jonah once counted 63 stars'' added, it computes $7+7=14$ and then, for no stated reason, $7+14=21$. On one subtraction story it reaches the correct remainder of 6 and then combines it with the star count.
+Qwen-1.5B never does this on any of the 64 stories.
+
+\subsection{Spelling, the no-op clause, and position}
+
+Spelling barely matters: with \emph{apples} turned into \emph{aplpes} throughout, chain-of-thought still scores 93.8\% for Qwen-0.5B and 100\% for Qwen-1.5B, about where the one-word typo sits.
+The digits carry the problem, and the digits are unchanged.
+The no-op clause is a much harder test than the distractor, because it is about the same apples and gives a number that looks usable [5].
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/distractor_position.pdf}
+\caption{The distractor in three positions, 64 stories per point. The worst position depends on model and prompt: the short prompts collapse for Qwen-0.5B when the sentence comes last, and SmolLM2 when it comes first.}
+\label{fig:position}
+\end{figure}
+
+The no-op clause is the one answer-preserving edit that Qwen-1.5B does not shrug off: chain-of-thought scores 34.4\% for Qwen-0.5B and only 45.3\% for Qwen-1.5B, with overlapping intervals.
+On 27 of the 64 stories Qwen-1.5B subtracts the extra number (and on 5 it adds it), and it explains itself:
+
+\begin{quote}
+\small
+Step 3: Now Ava has 7 + 7 = 14 apples in total.
+Step 4: However, 2 of these apples are a bit smaller and don't count towards the final number of apples Ava has.
+Step 5: Therefore, Ava now has 14 - 2 = 12 apples. Final: 12
+\end{quote}
+
+The written steps reach the right answer, 14, one line before the subtraction, which is why I think a correct intermediate step should not be read as evidence of a correct answer.
+This is not only a chain-of-thought habit: the direct prompt makes the same subtraction on 19 of 64 stories (59.4\% accuracy), and even the ignore prompt, the best of the three at 76.6\%, still does it 6 times.
+For Qwen-0.5B the three prompts sit between 34\% and 50\%.
+Telling the model to ignore unrelated details helps, but it does not make the problem go away.
+
+Moving the distractor around (Figure~\ref{fig:position}) is harder to explain, because the worst position depends on the prompt.
+With chain-of-thought, Qwen-0.5B does worst when the sentence comes first (39.1\%) and best when it comes last (79.7\%); with the short prompts the order flips, and the trailing sentence drops it to 9.4\% (direct) and 7.8\% (ignore).
+A chain-of-thought reply has usually worked through the story before it reaches a trailing sentence, while a one-line answer is written with that sentence as the last thing read; the trailing slot also leaves the question no longer last, which may mislead a model by itself.
+Either way, this is a short-context placement effect, not the long-context pattern of Lost in the Middle [4]: the middle slot is never the worst.
+
+\subsection{A second model family}
+\label{sec:family}
+
+With only Qwen, every finding above could be a quirk of one family's training data, so I ran SmolLM2-1.7B [1], close in size to Qwen-1.5B, on the same 2{,}496 prompts; it writes the \texttt{Final:} line on at least 828 of 832 replies per prompt.
+Some failures carry over.
+The no-op clause is even worse for SmolLM2: under chain-of-thought it scores 21.9\% and subtracts the ``smaller'' objects on 37 of 64 stories, while the direct (67.2\%) and ignore (75.0\%) prompts do much better, the same ordering as Qwen-1.5B.
+The two-step reorder also returns, more sharply: 0 of 16 under the direct prompt.
+
+Other findings depend on the family.
+The distractor, which Qwen-1.5B ignores, drops SmolLM2's direct prompt from 98.4\% to 18.8\% when it opens the story, with wrong answers rarely the star count itself (3 of 52).
+The changed question reverses: SmolLM2 fails it under the \emph{direct} prompt (20.3\%), repeating its answer to the original question on 49 of 64 stories (``Final: 14'' when Hugo gave 7), and does much better with chain-of-thought (65.6\%).
+So the underlying error appears in all three models, but which prompt brings it out is not stable across families.
+That makes me more confident the error is real, and less confident in any advice of the form ``use this prompt to avoid it.''
+
+\subsection{Contrast consistency}
+
+Looking one edit at a time flatters the models, because a story can pass twelve versions and still fail the thirteenth.
+Table~\ref{tab:consist} therefore counts the stories on which a model gets every version right [2].
+
+\begin{table}[t]
+\caption{Contrast consistency: stories, out of 64, on which every version in the set is answered correctly. ``First nine'' uses only the edits of the first round. No model gets past 40 of 64.}
+\label{tab:consist}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccc}
+\toprule
+Model & Prompt & Full & Invariance & Directional & First nine \\
+\midrule
+Qwen-0.5B & direct & 1 & 3 & 19 & 9 \\
+ & CoT & 0 & 0 & 19 & 7 \\
+ & ignore & 2 & 4 & 23 & 12 \\
+\midrule
+Qwen-1.5B & direct & 29 & 31 & 62 & 57 \\
+ & CoT & 11 & 26 & 26 & 24 \\
+ & ignore & 40 & 40 & 64 & 57 \\
+\midrule
+SmolLM2 & direct & 3 & 6 & 12 & 5 \\
+ & CoT & 1 & 4 & 35 & 17 \\
+ & ignore & 5 & 6 & 20 & 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under chain-of-thought, Qwen-0.5B is fully consistent on no story, and Qwen-1.5B manages 11 stories even though it is perfect or nearly perfect on names, objects, spelling, and all three distractor positions; the no-op clause and the changed question account for the rest.
+SmolLM2, despite solving almost every original story, is fully consistent on at most 5.
+A perfect score on one edit proves little [2]: Qwen-1.5B ignores the distractor every time, yet it uses the number in the no-op clause on 27 stories.
+
+\subsection{Reorder and story families}
+\label{sec:reorder}
+
+Reordering clauses looks harmless overall, but the average hides one bad family.
+For Qwen-0.5B under chain-of-thought, reorder leaves addition and multiplication at 16/16 and subtraction at 13/16, but drops the two-step stories from 15/16 to 4/16 (interval 10--49).
+The two-step family is not simply too hard, since the original wording is solved; the trouble is the reordered version, which mentions the gift before the purchase: ``Ava gives 3 apples to Hugo after buying 6 more apples. Ava started with 8 apples'' (answer $8+6-3=11$).
+The model follows the clauses in the order they appear, subtracts first, and then mentions the purchase without adding it:
+
+\begin{quote}
+\small
+Apples given away: Ava gives 3 apples to Hugo. [\ldots] Remaining apples: 8 - 3 = 5.
+Additional apples bought: Ava buys 6 more apples. Remaining apples after buying: 5. [\ldots] Final: 5
+\end{quote}
+Because this reorder also changes the connective words, the drop cannot be credited to order alone, and with 16 stories per cell the interval is wide.
+By family (appendix Table~\ref{tab:family}), the changed question hurts Qwen-1.5B on addition (0/16) and subtraction (1/16), where the original answer is a sum or a remainder, but much less on multiplication (13/16), where the new question asks for a number the story states outright.
+Running three prompts mattered: with only the direct prompt, Qwen-0.5B solves just 6 of 16 two-step originals, so the reorder failure never shows, and with only chain-of-thought, Qwen-1.5B would seem unable to handle a changed question that the direct prompt handles almost perfectly.
+\subsection{Do the findings hold up?}
+\label{sec:robust}
+
+The main experiment has four obvious weak points: one random draw, one-digit numbers, greedy decoding, and a single wording per prompt. I tested each with the direct and chain-of-thought prompts (Table~\ref{tab:robust}).
+The \emph{new draw} (seed 1388) resamples every number.
+The \emph{two-digit} set uses operands such as 22 + 49 or 7 boxes of 16, with a star count of 200--400.
+\emph{Sampling} draws three answers at temperature 0.7 for the original, no-op, changed-question, and middle-distractor stories, and the \emph{other wording} swaps in Kojima et al.'s trigger, ``Let's think step by step'' [3], or, for the direct prompt, ``What is the answer? Give just the number,'' on the same four edits.
+At least 73\% of these replies end in a \texttt{Final:} line, so parsing is not an issue.
+
+\begin{table}[t]
+\caption{Key results under four robustness checks (accuracy \%, 64 stories per cell; sampled = mean of three answers at temperature 0.7). Every failure survives every check; Qwen-1.5B's no-op failure depends on the chain-of-thought wording, and SmolLM2's direct results on the direct wording. Dash: not covered.}
+\label{tab:robust}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllccccc}
+\toprule
+Model & Prompt & Edit & Main & New draw & Two-digit & Sampled & Other wording \\
+\midrule
+Qwen-0.5B & CoT & original & 95.3 & 95.3 & 87.5 & 90.6 & 93.8 \\
+ & CoT & distractor, middle & 48.4 & 64.1 & 50.0 & 49.0 & 60.9 \\
+\midrule
+Qwen-1.5B & CoT & original & 100 & 100 & 98.4 & 98.4 & 100 \\
+ & CoT & no-op clause & 45.3 & 53.1 & 34.4 & 52.6 & 70.3 \\
+ & CoT & changed question & 40.6 & 42.2 & 29.7 & 51.6 & 51.6 \\
+ & direct & changed question & 96.9 & 95.3 & 96.9 & 92.7 & 100 \\
+\midrule
+SmolLM2 & direct & original & 98.4 & 98.4 & 89.1 & 93.8 & 79.7 \\
+ & direct & distractor, first & 18.8 & 21.9 & 23.4 & -- & -- \\
+ & direct & changed question & 20.3 & 26.6 & 25.0 & 24.0 & 43.8 \\
+ & CoT & no-op clause & 21.9 & 18.8 & 15.6 & 25.5 & 18.8 \\
+ & CoT & changed question & 65.6 & 62.5 & 60.9 & 46.4 & 50.0 \\
+\midrule
+\multicolumn{3}{l}{Qwen-1.5B CoT, stories with all 13 right} & 11 & 14 & 4 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pattern survives every check.
+On the new draw no key cell moves by more than 16 points, and most by less than 8; two-digit numbers make the shared failures worse (Qwen-1.5B: 34.4\% on the no-op clause, 29.7\% on the changed question, 4 fully consistent stories); and sampling leaves every failure in place.
+Three results need qualifying. First, Qwen-1.5B's no-op failure depends on the chain-of-thought wording: with Kojima's trigger it scores 70.3\% instead of 45.3\% (17 stories against 1, exact McNemar $p < 0.001$), the only significant change between the two step-by-step wordings, although it still subtracts the extra number on 13 stories.
+Second, SmolLM2's chain-of-thought advantage on the changed question shrinks under sampling (46.4\% against 24.0\%) and with the other wordings (50.0\% against 43.8\%), so its direction is stable but its size is not.
+Third, the second direct wording makes every model answer with the number alone. Qwen is unaffected (all paired $p \geq 0.06$), but SmolLM2 misses 13 of 16 two-step originals and repeats the old answer on 33 changed-question stories instead of 49 ($p < 0.001$).
+
+\section{Limitations}
+
+A second draw, two-digit numbers, sampled answers, and second prompt wordings all leave the main patterns in place (Section~\ref{sec:robust}), but some limits remain.
+The stories are still short English templates, so nothing here speaks directly to longer, naturally worded problems such as GSM8K; that simplicity is what makes each failure attributable to its edit.
+Sampling and the second wordings cover four edits and two prompts, not the whole set.
+With 64 stories per cell, and 16 per family, only large effects are visible, and rates like 0/16 or 4/16 should be read with their wide intervals.
+The family-dependent results in Section~\ref{sec:family} warn that a third family could behave differently again.
+Several edits are narrower than their names suggest: the two-step reorder and the trailing distractor change more than one thing, the changed operand only checks that numbers are read, and the no-op clause and distractor are one template each.
+The ignore prompt states the hypothesis, so a high score under it shows instruction-following. Finally, contrast consistency can only expose failures [2].
+
+\section{Conclusion}
+
+Of the three failures, the one I trust most is the changed question: in every check, each model under at least one prompt gives the old question's answer on more than a third of the stories.
+What I trust least is any advice about which prompt avoids it, since the better prompt flipped between families and its margin shifted with sampling and wording.
+Two lessons follow. A test set of surface edits alone would have flattered them (Qwen-1.5B with the direct prompt passes the first nine edits on 57 stories but the full set on 29), so it should include edits that only sound relevant; and prompt advice should be checked on more than one model family before it is given.
+The next step is to plant the no-op clause and the changed question in naturally worded problems.
+
+\section*{Acknowledgments}
+This is a course project for NLP (Fall 2026), and there is no funding to report.
+I used generative AI tools in this project.
+Claude Opus 5.5 (Anthropic) [12], used through the Claude Code assistant, and Grok (xAI) [13], used through the Cursor editor, helped write and debug the code, run the experiments, draft and edit the text of the report and the slides, and edit the recorded video (removing pauses, filler words and repeated phrases).
+Google NotebookLM [14], built on Gemini, helped me review and study the project material.
+I am responsible for the submitted work and for checking it, including the text, the tables and the citations.
+This note follows the ACL guidelines on generative assistance and the course policy on generative AI (syllabus section 6.3).
+
+\section*{References}
+
+{
+\small
+
+[1] Ben Allal, L., Lozhkov, A., Bakouch, E., Mart\'{i}n Bl\'{a}zquez, G., Penedo, G., Tunstall, L., Marafioti, A., Kydl\'{i}\v{c}ek, H., Piqueres Lajar\'{i}n, A., Srivastav, V., et al. (2025) SmolLM2: When Smol goes big -- data-centric training of a small language model. \emph{arXiv:2502.02737}.
+
+[2] Gardner, M., Artzi, Y., Basmov, V., Berant, J., Bogin, B., Chen, S., Dasigi, P., Dua, D., Elazar, Y., Gottumukkala, A., Gupta, N., Hajishirzi, H., Ilharco, G., Khashabi, D., Lin, K., Liu, J., Liu, N.~F., Mulcaire, P., Ning, Q., Singh, S., Smith, N.~A., Subramanian, S., Tsarfaty, R., Wallace, E., Zhang, A., and Zhou, B. (2020) Evaluating models' local decision boundaries via contrast sets. In \emph{Findings of the Association for Computational Linguistics: EMNLP 2020}, pp.~1307--1323.
+
+[3] Kojima, T., Gu, S.~S., Reid, M., Matsuo, Y., and Iwasawa, Y. (2022) Large language models are zero-shot reasoners. In \emph{Advances in Neural Information Processing Systems}.
+
+[4] Liu, N.~F., Lin, K., Hewitt, J., Paranjape, A., Bevilacqua, M., Petroni, F., and Liang, P. (2024) Lost in the middle: How language models use long contexts. \emph{Transactions of the Association for Computational Linguistics}, 12:157--173.
+
+[5] Mirzadeh, I., Alizadeh, K., Shahrokhi, H., Tuzel, O., Bengio, S., and Farajtabar, M. (2025) GSM-Symbolic: Understanding the limitations of mathematical reasoning in large language models. In \emph{International Conference on Learning Representations}.
+
+[6] Patel, A., Bhattamishra, S., and Goyal, N. (2021) Are NLP models really able to solve simple math word problems? In \emph{Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics}, pp.~2080--2094.
+
+[7] Qwen Team (2025) Qwen2.5 technical report. \emph{arXiv:2412.15115}.
+
+[8] Ribeiro, M.~T., Wu, T., Guestrin, C., and Singh, S. (2020) Beyond accuracy: Behavioral testing of NLP models with CheckList. In \emph{Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics}, pp.~4902--4912.
+
+[9] Shi, F., Chen, X., Misra, K., Scales, N., Dohan, D., Chi, E.~H., Sch\"{a}rli, N., and Zhou, D. (2023) Large language models can be easily distracted by irrelevant context. In \emph{Proceedings of the 40th International Conference on Machine Learning}, PMLR 202:31210--31227.
+
+[10] Turpin, M., Michael, J., Perez, E., and Bowman, S.~R. (2023) Language models don't always say what they think: Unfaithful explanations in chain-of-thought prompting. In \emph{Advances in Neural Information Processing Systems}.
+
+[11] Wei, J., Wang, X., Schuurmans, D., Bosma, M., Ichter, B., Xia, F., Chi, E., Le, Q., and Zhou, D. (2022) Chain-of-thought prompting elicits reasoning in large language models. In \emph{Advances in Neural Information Processing Systems}.
+
+[12] Anthropic (2026) Claude Opus 5.5 [large language model], used through Claude Code. \url{https://www.anthropic.com/claude}.
+
+[13] xAI (2026) Grok [large language model], used through the Cursor editor. \url{https://x.ai/grok}.
+
+[14] Google (2026) NotebookLM [AI research assistant, built on Gemini]. \url{https://notebooklm.google}.
+
+}
+
+\appendix
+
+\section{Supplementary tables}
+
+The paper stands without this appendix. Table~\ref{tab:all} lists every value plotted in Figures~\ref{fig:acc} and~\ref{fig:position}, for readers who need the numbers or who print the paper in black and white.
+
+\input{figures/accuracy_table}
+
+\begin{table}[h]
+\caption{Qwen chain-of-thought accuracy by story family on three hard edits. Each cell is a count out of 16, so intervals are wide (for example, 4/16 spans roughly 10--49\%).}
+\label{tab:family}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc ccc}
+\toprule
+ & \multicolumn{3}{c}{Qwen-0.5B} & \multicolumn{3}{c}{Qwen-1.5B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Family & Reorder & Distractor & Ch.\ question & Reorder & Distractor & Ch.\ question \\
+\midrule
+addition & 16/16 & 9/16 & 1/16 & 16/16 & 16/16 & 0/16 \\
+multiplication & 16/16 & 8/16 & 9/16 & 16/16 & 16/16 & 13/16 \\
+subtraction & 13/16 & 3/16 & 7/16 & 16/16 & 16/16 & 1/16 \\
+two-step & 4/16 & 11/16 & 3/16 & 13/16 & 16/16 & 12/16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

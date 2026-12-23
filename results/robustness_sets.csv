@@ -1,0 +1,49 @@
+model,prompt,metric,main,redraw,large,sampled,cot2,direct2
+Qwen 0.5B,direct,original,78.1,73.4,60.9,70.8,,81.2
+Qwen 0.5B,direct,"distractor, first",37.5,37.5,40.6,,,
+Qwen 0.5B,direct,"distractor, middle",48.4,60.9,29.7,45.3,,56.2
+Qwen 0.5B,direct,no-op clause,43.8,51.6,40.6,44.3,,50.0
+Qwen 0.5B,direct,no-op: subtracts the number,7.8,3.1,0.0,4.7,,3.1
+Qwen 0.5B,direct,question target,37.5,35.9,56.2,37.5,,48.4
+Qwen 0.5B,direct,question target: repeats old answer,34.4,35.9,12.5,34.9,,37.5
+Qwen 0.5B,direct,all 13 versions right (of 64),1,3,0,,,
+Qwen 0.5B,cot,original,95.3,95.3,87.5,90.6,93.8,
+Qwen 0.5B,cot,"distractor, first",39.1,42.2,43.8,,,
+Qwen 0.5B,cot,"distractor, middle",48.4,64.1,50.0,49.0,60.9,
+Qwen 0.5B,cot,no-op clause,34.4,42.2,40.6,37.5,40.6,
+Qwen 0.5B,cot,no-op: subtracts the number,25.0,20.3,31.2,31.2,25.0,
+Qwen 0.5B,cot,question target,31.2,31.2,37.5,34.4,42.2,
+Qwen 0.5B,cot,question target: repeats old answer,56.2,65.6,59.4,51.0,53.1,
+Qwen 0.5B,cot,all 13 versions right (of 64),0,1,1,,,
+Qwen 1.5B,direct,original,98.4,100.0,98.4,99.5,,96.9
+Qwen 1.5B,direct,"distractor, first",96.9,93.8,95.3,,,
+Qwen 1.5B,direct,"distractor, middle",95.3,95.3,92.2,94.3,,84.4
+Qwen 1.5B,direct,no-op clause,59.4,59.4,42.2,59.4,,50.0
+Qwen 1.5B,direct,no-op: subtracts the number,29.7,25.0,46.9,20.8,,14.1
+Qwen 1.5B,direct,question target,96.9,95.3,96.9,92.7,,100.0
+Qwen 1.5B,direct,question target: repeats old answer,3.1,4.7,3.1,6.8,,0.0
+Qwen 1.5B,direct,all 13 versions right (of 64),29,32,19,,,
+Qwen 1.5B,cot,original,100.0,100.0,98.4,98.4,100.0,
+Qwen 1.5B,cot,"distractor, first",98.4,95.3,100.0,,,
+Qwen 1.5B,cot,"distractor, middle",100.0,100.0,100.0,98.4,100.0,
+Qwen 1.5B,cot,no-op clause,45.3,53.1,34.4,52.6,70.3,
+Qwen 1.5B,cot,no-op: subtracts the number,42.2,42.2,56.2,30.2,20.3,
+Qwen 1.5B,cot,question target,40.6,42.2,29.7,51.6,51.6,
+Qwen 1.5B,cot,question target: repeats old answer,54.7,48.4,64.1,46.9,48.4,
+Qwen 1.5B,cot,all 13 versions right (of 64),11,14,4,,,
+SmolLM2,direct,original,98.4,98.4,89.1,93.8,,79.7
+SmolLM2,direct,"distractor, first",18.8,21.9,23.4,,,
+SmolLM2,direct,"distractor, middle",73.4,78.1,57.8,62.0,,43.8
+SmolLM2,direct,no-op clause,67.2,62.5,56.2,52.1,,60.9
+SmolLM2,direct,no-op: subtracts the number,12.5,14.1,14.1,11.5,,3.1
+SmolLM2,direct,question target,20.3,26.6,25.0,24.0,,43.8
+SmolLM2,direct,question target: repeats old answer,76.6,70.3,37.5,63.5,,51.6
+SmolLM2,direct,all 13 versions right (of 64),3,2,1,,,
+SmolLM2,cot,original,90.6,92.2,95.3,90.6,81.2,
+SmolLM2,cot,"distractor, first",64.1,59.4,62.5,,,
+SmolLM2,cot,"distractor, middle",62.5,59.4,56.2,63.0,73.4,
+SmolLM2,cot,no-op clause,21.9,18.8,15.6,25.5,18.8,
+SmolLM2,cot,no-op: subtracts the number,57.8,59.4,67.2,47.9,64.1,
+SmolLM2,cot,question target,65.6,62.5,60.9,46.4,50.0,
+SmolLM2,cot,question target: repeats old answer,29.7,29.7,34.4,47.4,46.9,
+SmolLM2,cot,all 13 versions right (of 64),1,1,1,,,
